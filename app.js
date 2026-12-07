@@ -6,6 +6,7 @@
     dcThreshold: 4,
     dcAckCount: 0,
     socAckPoints: 0,
+    dcSocAckPoints: 0,
     resetHistory: [],
     packCapacityKwh: 59,
     warrantyNotes: 'Personal DC reminder is independent of Mahindra official warranty terms. Refer to the official Mahindra BE 6 owner manual for battery warranty guidance.'
@@ -17,6 +18,7 @@
   };
 
   let currentChargeType = 'DC';
+  let activeTripKey = null;
   let modalConfirmHandler = null;
   let modalSecondaryHandler = null;
 
@@ -354,21 +356,23 @@
   function renderDashboard() {
     const stats = calculateStats();
     const threshold = Math.max(1, Number(state.settings.dcThreshold) || 4);
-    const ackOffset = Number(state.settings.dcAckCount) || 0;
-    const dcSinceAck = Math.max(0, stats.dcCount - ackOffset);
-    const dcRemaining = Math.max(0, threshold - dcSinceAck);
-    const isDue = dcSinceAck >= threshold;
-    const pct = Math.min(100, Math.round((dcSinceAck / threshold) * 100));
+    const socTarget = threshold * 100;
+    const dcSocAck = Number(state.settings.dcSocAckPoints) || 0;
+    const dcSocInCycle = Math.max(0, stats.dcPositiveSoc - dcSocAck);
+    const dcCyclesInCycle = dcSocInCycle / 100;
+    const dcCyclesRemaining = Math.max(0, threshold - dcCyclesInCycle);
+    const isDue = dcCyclesInCycle >= threshold;
+    const pct = Math.min(100, (dcSocInCycle / socTarget) * 100);
 
     const remCard = document.getElementById('dcReminderCard');
     remCard.classList.toggle('due', isDue);
     const badge = document.getElementById('dcReminderBadge');
-    badge.textContent = `${dcSinceAck} / ${threshold} DC`;
+    badge.textContent = `${dcCyclesInCycle.toFixed(2)} / ${threshold.toFixed(2)} cycles`;
     badge.className = 'badge ' + (isDue ? 'badge-warn' : 'badge-dc');
 
     document.getElementById('dcReminderHeadline').textContent = isDue
-      ? `${dcSinceAck} / ${threshold} DC sessions • Reminder reached`
-      : `${dcSinceAck} / ${threshold} DC sessions • ${dcRemaining} DC session${dcRemaining === 1 ? '' : 's'} remaining`;
+      ? `${dcCyclesInCycle.toFixed(2)} / ${threshold.toFixed(2)} DC cycles • Reminder reached`
+      : `${dcCyclesInCycle.toFixed(2)} / ${threshold.toFixed(2)} DC cycles • ${dcCyclesRemaining.toFixed(2)} cycles remaining`;
 
     const lastResetEl = document.getElementById('lastResetLabel');
     const resets = state.settings.resetHistory || [];
@@ -377,25 +381,20 @@
       : '';
 
     const circumference = 301.59;
-    const dcOffset = circumference - (circumference * pct) / 100;
-    document.getElementById('dcRingCircle').style.strokeDashoffset = dcOffset.toFixed(2);
-    document.getElementById('dcRingValue').textContent = dcSinceAck;
+    const ringOffset = circumference - (circumference * pct) / 100;
+    document.getElementById('dcRingCircle').style.strokeDashoffset = ringOffset.toFixed(2);
+    document.getElementById('dcRingValue').textContent = dcCyclesInCycle.toFixed(2);
     document.getElementById('dcRingValue').style.color = isDue ? 'var(--warn)' : 'var(--dc-color)';
-    document.getElementById('dcRingTarget').textContent = `of ${threshold} DC`;
-    document.getElementById('dcRingCaption').textContent = `${dcSinceAck} / ${threshold} DC • ${dcRemaining} remaining`;
-    document.getElementById('dcProgressTrack').setAttribute('aria-valuenow', dcSinceAck);
+    document.getElementById('dcRingTarget').textContent = `of ${threshold.toFixed(2)} cycles`;
+    document.getElementById('dcRingCaption').textContent = `${dcCyclesInCycle.toFixed(2)} / ${threshold.toFixed(2)} • ${dcCyclesRemaining.toFixed(2)} remaining`;
+    document.getElementById('dcProgressTrack').setAttribute('aria-valuenow', dcCyclesInCycle.toFixed(2));
     document.getElementById('dcProgressTrack').setAttribute('aria-valuemax', threshold);
 
-    const socTarget = threshold * 100;
-    const socAck = Number(state.settings.socAckPoints) || 0;
-    const socInCycle = Math.max(0, stats.combinedPositiveSoc - socAck);
-    const socPct = Math.min(100, Math.round((socInCycle / socTarget) * 100));
-    const socOffset = circumference - (circumference * socPct) / 100;
-    document.getElementById('socRingCircle').style.strokeDashoffset = socOffset.toFixed(2);
-    document.getElementById('socRingValue').textContent = `${socInCycle}%`;
+    document.getElementById('socRingCircle').style.strokeDashoffset = ringOffset.toFixed(2);
+    document.getElementById('socRingValue').textContent = `${dcSocInCycle}%`;
     document.getElementById('socRingTarget').textContent = `of ${socTarget}%`;
-    document.getElementById('socRingCaption').textContent = `${socInCycle}% of ${socTarget}% • ${(socInCycle / 100).toFixed(2)} eq. full-pack estimates`;
-    document.getElementById('socProgressTrack').setAttribute('aria-valuenow', socInCycle);
+    document.getElementById('socRingCaption').textContent = `${dcSocInCycle}% of ${socTarget}% (100% = 1.00 cycle)`;
+    document.getElementById('socProgressTrack').setAttribute('aria-valuenow', dcSocInCycle);
     document.getElementById('socProgressTrack').setAttribute('aria-valuemax', socTarget);
 
     // DC Card
@@ -434,12 +433,12 @@
       tripList.innerHTML = `<div class="empty-state" style="padding:18px 8px;">Add a <strong>Trip Name</strong> to any DC session to see trip-wise expense totals here.</div>`;
     } else {
       tripList.innerHTML = stats.trips.map((t) => `
-        <div class="trip-item">
+        <div class="trip-item clickable" data-open-trip="${escapeHtml(t.name)}">
           <div>
             <div class="trip-name">${escapeHtml(t.name)}</div>
             <div class="trip-meta">${t.count} session${t.count === 1 ? '' : 's'} • ${t.kwh.toFixed(1)} kWh • +${t.socAdded}% SOC</div>
           </div>
-          <div class="trip-amount">${formatINR(t.spent)}</div>
+          <div class="trip-amount">${formatINR(t.spent)} ›</div>
         </div>
       `).join('');
     }
@@ -567,7 +566,217 @@
     }
   }
 
+
+  function buildTripFolders() {
+    const groups = {};
+    state.sessions.forEach((raw) => {
+      const s = migrateSession(raw);
+      const key = (s.tripName || '').trim() || '__DAILY__';
+      if (!groups[key]) groups[key] = [];
+      groups[key].push(s);
+    });
+
+    const folders = Object.keys(groups).map((key) => {
+      const list = groups[key].sort((a, b) => new Date(a.dateTime) - new Date(b.dateTime));
+      let spent = 0, kwh = 0, posSoc = 0, pricedSpent = 0, pricedKwh = 0;
+      const places = [];
+      list.forEach((s) => {
+        const k = Number(s.kwh) || 0;
+        const hasAmt = s.amountInr !== null && s.amountInr !== '' && s.amountInr !== undefined && !isNaN(Number(s.amountInr));
+        const amt = hasAmt ? Number(s.amountInr) : 0;
+        spent += amt;
+        kwh += k;
+        if (hasAmt && k > 0) {
+          pricedSpent += amt;
+          pricedKwh += k;
+        }
+        posSoc += Math.max(0, getSessionSocDetails(s).effectiveSoc);
+        if (s.startLocation) places.push(s.startLocation.trim());
+        if (s.destination) places.push(s.destination.trim());
+      });
+
+      const uniquePlaces = [...new Set(places.filter(Boolean))];
+      let routeLabel = 'City & Home Charging';
+      if (key !== '__DAILY__') {
+        if (uniquePlaces.length >= 2) {
+          routeLabel = `${uniquePlaces[0]} ↔ ${uniquePlaces[1]}`;
+        } else if (uniquePlaces.length === 1) {
+          routeLabel = uniquePlaces[0];
+        } else {
+          routeLabel = 'Highway / Outstation Trip';
+        }
+      }
+
+      const firstDate = list[0]?.dateTime;
+      const lastDate = list[list.length - 1]?.dateTime;
+      const fmtShort = (iso) => {
+        const d = new Date(iso);
+        return isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
+      };
+      const dateRange = firstDate && lastDate
+        ? (fmtShort(firstDate) === fmtShort(lastDate) ? fmtShort(firstDate) : `${fmtShort(firstDate)} – ${fmtShort(lastDate)}`)
+        : '';
+
+      return {
+        key,
+        name: key === '__DAILY__' ? 'Daily / City Charging' : key,
+        isDaily: key === '__DAILY__',
+        routeLabel,
+        dateRange,
+        sessions: list,
+        spent,
+        kwh,
+        posSoc,
+        eqCycles: posSoc / 100,
+        avgCost: pricedKwh > 0 ? pricedSpent / pricedKwh : 0,
+        latestTs: new Date(lastDate || 0).getTime()
+      };
+    });
+
+    return folders.sort((a, b) => {
+      if (a.isDaily !== b.isDaily) return a.isDaily ? 1 : -1;
+      return b.latestTs - a.latestTs;
+    });
+  }
+
+  function renderTrips() {
+    const folders = buildTripFolders();
+    const badge = document.getElementById('tripsFolderCountBadge');
+    const namedCount = folders.filter((f) => !f.isDaily).length;
+    if (badge) badge.textContent = `${namedCount} vacation${namedCount === 1 ? '' : 's'}`;
+
+    const grid = document.getElementById('tripFoldersGrid');
+    if (!grid) return;
+
+    if (folders.length === 0) {
+      grid.innerHTML = `<div class="card empty-state" style="grid-column:1/-1;">No trips or charging logs yet. Add a <strong>Trip Name</strong> when logging a DC charge to create a vacation folder.</div>`;
+    } else {
+      grid.innerHTML = folders.map((f) => `
+        <button type="button" class="trip-folder-card ${f.isDaily ? 'daily-folder' : ''}" data-folder-key="${escapeHtml(f.key)}">
+          <div class="trip-folder-head">
+            <div class="trip-folder-icon-wrap" aria-hidden="true">
+              ${f.isDaily
+                ? `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#54D88A" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>`
+                : `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#45B7F5" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>`
+              }
+            </div>
+            <div class="trip-folder-title-group">
+              <h3 class="trip-folder-title">${escapeHtml(f.name)}</h3>
+              <div class="trip-folder-route">
+                <span>${escapeHtml(f.routeLabel)}</span>
+              </div>
+              <div class="trip-folder-dates">${escapeHtml(f.dateRange)} • ${f.sessions.length} stop${f.sessions.length === 1 ? '' : 's'}</div>
+            </div>
+            <span class="badge ${f.isDaily ? 'badge-ac' : 'badge-dc'}">${f.sessions.length}</span>
+          </div>
+          <div class="trip-folder-stats">
+            <div class="trip-stat-cell">
+              <span>Spent</span>
+              <strong style="color:var(--ac-color);">${formatINR(f.spent)}</strong>
+            </div>
+            <div class="trip-stat-cell">
+              <span>Energy</span>
+              <strong>${f.kwh.toFixed(1)} kWh</strong>
+            </div>
+            <div class="trip-stat-cell">
+              <span>SOC</span>
+              <strong style="color:var(--dc-color);">+${f.posSoc}%</strong>
+            </div>
+            <div class="trip-stat-cell">
+              <span>Cycles</span>
+              <strong style="color:var(--battery-color);">${f.eqCycles.toFixed(2)}</strong>
+            </div>
+          </div>
+        </button>
+      `).join('');
+    }
+
+    if (activeTripKey) {
+      const activeFolder = folders.find((f) => f.key === activeTripKey);
+      if (activeFolder) {
+        renderTripDetail(activeFolder);
+      } else {
+        activeTripKey = null;
+        document.getElementById('tripFoldersView').style.display = 'block';
+        document.getElementById('tripDetailView').style.display = 'none';
+      }
+    }
+  }
+
+  function renderTripDetail(folder) {
+    document.getElementById('tripFoldersView').style.display = 'none';
+    document.getElementById('tripDetailView').style.display = 'block';
+
+    document.getElementById('tripDetailTitle').textContent = folder.name;
+    document.getElementById('tripDetailSubtitle').textContent = `${folder.routeLabel}${folder.dateRange ? ' • ' + folder.dateRange : ''} • ${folder.sessions.length} charging stops`;
+    document.getElementById('tripDetailSpent').textContent = formatINR(folder.spent);
+    document.getElementById('tripDetailKwh').textContent = `${folder.kwh.toFixed(1)} kWh`;
+    document.getElementById('tripDetailCycles').textContent = folder.eqCycles.toFixed(2);
+    document.getElementById('tripDetailAvgCost').textContent = folder.avgCost > 0 ? `₹${folder.avgCost.toFixed(2)}` : '—';
+
+    const addBtn = document.getElementById('addChargeToTripBtn');
+    addBtn.style.display = folder.isDaily ? 'none' : 'inline-flex';
+
+    const timeline = document.getElementById('tripTimeline');
+    timeline.innerHTML = folder.sessions.map((s, idx) => {
+      const socInfo = getSessionSocDetails(s);
+      const kwh = Number(s.kwh) || 0;
+      const hasAmt = s.amountInr !== null && s.amountInr !== '' && s.amountInr !== undefined && !isNaN(Number(s.amountInr));
+      const amt = hasAmt ? Number(s.amountInr) : null;
+      const costPerKwh = amt !== null && kwh > 0 ? `₹${(amt / kwh).toFixed(2)}/kWh` : '—';
+      const titleLabel = s.type === 'AC'
+        ? `${s.chargerType || s.stationName || 'Home portable charger'}`
+        : (s.stationName || 'DC Charging Stop');
+
+      return `
+        <article class="session-card timeline-stop ${s.type === 'AC' ? 'ac-stop' : ''}">
+          <div class="session-top">
+            <div>
+              <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.04em;">Stop ${idx + 1}</div>
+              <h3 class="session-station">${escapeHtml(titleLabel)}</h3>
+              <div class="session-date">${formatDateTime(s.dateTime)}</div>
+            </div>
+            <span class="badge ${s.type === 'DC' ? 'badge-dc' : 'badge-ac'}">${escapeHtml(s.type)}</span>
+          </div>
+
+          <div class="session-metrics">
+            <div>
+              <div class="session-metric-label">SOC Added</div>
+              <div class="session-metric-val">${s.startSoc}% → ${s.endSoc}% (+${socInfo.effectiveSoc}%)</div>
+            </div>
+            <div>
+              <div class="session-metric-label">Energy</div>
+              <div class="session-metric-val">${kwh > 0 ? kwh.toFixed(2) + ' kWh' : '—'}</div>
+            </div>
+            <div>
+              <div class="session-metric-label">Spent (${costPerKwh})</div>
+              <div class="session-metric-val">${amt !== null ? formatINR(amt) : 'No receipt'}</div>
+            </div>
+          </div>
+
+          ${(s.startLocation || s.destination) ? `<div class="session-route">Leg: ${escapeHtml(s.startLocation || '—')} → ${escapeHtml(s.destination || '—')}</div>` : ''}
+
+          <div class="session-actions">
+            <button type="button" class="btn btn-secondary btn-sm trip-edit-btn" data-id="${escapeHtml(s.id)}">Edit</button>
+            <button type="button" class="btn btn-danger btn-sm trip-del-btn" data-id="${escapeHtml(s.id)}">Delete</button>
+          </div>
+        </article>
+      `;
+    }).join('');
+  }
+
+  function openTripFolder(key) {
+    activeTripKey = key;
+    const folders = buildTripFolders();
+    const found = folders.find((f) => f.key === key);
+    if (found) {
+      switchView('trips');
+      renderTripDetail(found);
+    }
+  }
+
   function renderAll() {
+    renderTrips();
     populateTripDropdowns();
     renderDashboard();
     renderHistory();
@@ -763,6 +972,7 @@
         onConfirm: () => {
           state.settings.dcAckCount = stats.dcCount;
           state.settings.socAckPoints = stats.combinedPositiveSoc;
+          state.settings.dcSocAckPoints = stats.dcPositiveSoc;
           if (!Array.isArray(state.settings.resetHistory)) state.settings.resetHistory = [];
           state.settings.resetHistory.push({
             timestamp: new Date().toISOString(),
@@ -890,6 +1100,7 @@
           state.sessions = [];
           state.settings.dcAckCount = 0;
           state.settings.socAckPoints = 0;
+          state.settings.dcSocAckPoints = 0;
           state.settings.resetHistory = [];
           saveState();
           renderAll();
@@ -905,6 +1116,41 @@
     });
     document.getElementById('modalSecondaryBtn').addEventListener('click', () => {
       if (modalSecondaryHandler) modalSecondaryHandler();
+    });
+
+    document.getElementById('tripSummaryList').addEventListener('click', (e) => {
+      const item = e.target.closest('[data-open-trip]');
+      if (item) openTripFolder(item.dataset.openTrip);
+    });
+
+    document.getElementById('tripFoldersGrid').addEventListener('click', (e) => {
+      const card = e.target.closest('[data-folder-key]');
+      if (card) openTripFolder(card.dataset.folderKey);
+    });
+
+    document.getElementById('backToTripsBtn').addEventListener('click', () => {
+      activeTripKey = null;
+      document.getElementById('tripDetailView').style.display = 'none';
+      document.getElementById('tripFoldersView').style.display = 'block';
+    });
+
+    document.getElementById('addChargeToTripBtn').addEventListener('click', () => {
+      const tripTitle = activeTripKey && activeTripKey !== '__DAILY__' ? activeTripKey : '';
+      resetForm();
+      if (tripTitle) document.getElementById('tripName').value = tripTitle;
+      switchView('entry');
+    });
+
+    document.getElementById('tripTimeline').addEventListener('click', (e) => {
+      const editBtn = e.target.closest('.trip-edit-btn');
+      if (editBtn) {
+        startEdit(editBtn.dataset.id);
+        return;
+      }
+      const delBtn = e.target.closest('.trip-del-btn');
+      if (delBtn) {
+        deleteSession(delBtn.dataset.id);
+      }
     });
   }
 

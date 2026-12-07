@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#101827" />
+  <meta name="theme-color" content="#080a0f" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="./manifest.webmanifest" />
@@ -13,11 +13,15 @@
 </head>
 <body>
 
+  <div class="vehicle-bg-backdrop" aria-hidden="true">
+    <img src="./assets/be6-bg.png" alt="" />
+  </div>
+
   <header class="app-header">
     <div class="header-inner">
       <div class="brand">
         <div class="brand-mark" aria-hidden="true">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#45B7F5" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#e5c687" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
           </svg>
         </div>
@@ -29,6 +33,7 @@
 
       <nav class="desktop-nav" aria-label="Primary Navigation">
         <button type="button" data-nav="dashboard" class="active">Dashboard</button>
+        <button type="button" data-nav="trips">Trips</button>
         <button type="button" data-nav="entry">Log Charge</button>
         <button type="button" data-nav="history">History</button>
         <button type="button" data-nav="settings">Data &amp; Settings</button>
@@ -42,13 +47,33 @@
     <!-- DASHBOARD VIEW -->
     <section id="view-dashboard" class="view active" aria-label="Dashboard">
       <div id="dcReminderCard" class="card reminder-card">
+        <div class="cockpit-strip">
+          <div class="cockpit-vehicle">
+            <div class="cockpit-car-badge" aria-hidden="true">
+              <svg width="24" height="16" viewBox="0 0 28 18" fill="none" stroke="#e5c687" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 12l2-5.5A3 3 0 0 1 6.8 4.5h9.4a3 3 0 0 1 2.5 1.3L22 9.5l3.2.8A1.5 1.5 0 0 1 26.3 11.7V13a1.5 1.5 0 0 1-1.5 1.5H23"/>
+                <path d="M9 14.5h9"/>
+                <circle cx="6.5" cy="14.5" r="2"/>
+                <circle cx="20.5" cy="14.5" r="2"/>
+              </svg>
+            </div>
+            <div>
+              <div style="font-size:14px;font-weight:600;letter-spacing:0.01em;">Mahindra BE 6 • 59 kWh</div>
+              <div style="font-size:11px;color:var(--text-muted);">Personal Charging Telemetry</div>
+            </div>
+          </div>
+          <div class="cockpit-pills">
+            <span class="cockpit-pill"><span class="status-dot"></span>Offline Ready</span>
+            <span class="cockpit-pill" style="color:var(--gold);border-color:rgba(229,198,135,0.28);">INR ₹</span>
+          </div>
+        </div>
         <div class="reminder-header">
           <div>
             <div class="kpi-label" style="margin-bottom:4px;">
               <span>Personal DC Session Reminder</span>
-              <span id="dcReminderBadge" class="badge badge-dc">0 / 4 DC</span>
+              <span id="dcReminderBadge" class="badge badge-dc">0.00 / 4.00 cycles</span>
             </div>
-            <div id="dcReminderHeadline" style="font-size:16px;font-weight:700;">0 / 4 DC sessions • 4 DC sessions remaining</div>
+            <div id="dcReminderHeadline" style="font-size:16px;font-weight:700;">0.00 / 4.00 DC cycles • 4.00 cycles remaining</div>
             <div id="lastResetLabel" class="kpi-meta" style="margin-top:2px;"></div>
           </div>
           <button type="button" id="ackReminderBtn" class="btn btn-secondary btn-sm">Reset Cycle</button>
@@ -58,31 +83,45 @@
           <div class="ring-panel">
             <div class="ring-wrap" role="progressbar" aria-valuemin="0" aria-valuemax="4" aria-valuenow="0" id="dcProgressTrack">
               <svg class="ring-svg" viewBox="0 0 120 120">
+                <defs>
+                  <linearGradient id="dcGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#67d5fa"/>
+                    <stop offset="100%" stop-color="#38bdf8"/>
+                  </linearGradient>
+                </defs>
+                <circle class="ring-bezel" cx="60" cy="60" r="56"></circle>
                 <circle class="ring-bg" cx="60" cy="60" r="48"></circle>
                 <circle class="ring-fg ring-fg-dc" id="dcRingCircle" cx="60" cy="60" r="48" stroke-dasharray="301.59" stroke-dashoffset="301.59"></circle>
               </svg>
               <div class="ring-center">
-                <span class="ring-big" id="dcRingValue" style="color:var(--dc-color);">0</span>
-                <span class="ring-sub" id="dcRingTarget">of 4 DC</span>
+                <span class="ring-big" id="dcRingValue" style="color:var(--dc-color);">0.00</span>
+                <span class="ring-sub" id="dcRingTarget">of 4.00 cycles</span>
               </div>
             </div>
             <div class="ring-title">Personal DC Session Reminder</div>
-            <div class="ring-caption" id="dcRingCaption">0 / 4 DC sessions • 4 remaining</div>
+            <div class="ring-caption" id="dcRingCaption">0.00 / 4.00 cycles • 4.00 remaining</div>
           </div>
 
           <div class="ring-panel">
             <div class="ring-wrap" role="progressbar" aria-valuemin="0" aria-valuemax="400" aria-valuenow="0" id="socProgressTrack">
               <svg class="ring-svg" viewBox="0 0 120 120">
+                <defs>
+                  <linearGradient id="socGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#e5c687"/>
+                    <stop offset="100%" stop-color="#c4b5fd"/>
+                  </linearGradient>
+                </defs>
+                <circle class="ring-bezel" cx="60" cy="60" r="56"></circle>
                 <circle class="ring-bg" cx="60" cy="60" r="48"></circle>
                 <circle class="ring-fg ring-fg-soc" id="socRingCircle" cx="60" cy="60" r="48" stroke-dasharray="301.59" stroke-dashoffset="301.59"></circle>
               </svg>
               <div class="ring-center">
-                <span class="ring-big" id="socRingValue" style="color:var(--battery-color);">0%</span>
+                <span class="ring-big" id="socRingValue" style="color:var(--gold);">0%</span>
                 <span class="ring-sub" id="socRingTarget">of 400%</span>
               </div>
             </div>
-            <div class="ring-title">Cycle SOC Monitor</div>
-            <div class="ring-caption" id="socRingCaption">0% of 400% • 0.00 eq. full-pack estimates</div>
+            <div class="ring-title">DC Cycle SOC Monitor</div>
+            <div class="ring-caption" id="socRingCaption">0% of 400% (100% = 1.00 cycle)</div>
           </div>
         </div>
 
@@ -93,7 +132,12 @@
 
       <div class="kpi-grid">
         <div class="card kpi-card">
-          <div class="kpi-label">DC Charging <span class="badge badge-dc">DC</span></div>
+          <div class="kpi-top-row">
+            <div class="kpi-label">DC Charging <span class="badge badge-dc">DC</span></div>
+            <div class="kpi-icon-medallion kpi-icon-dc" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#e5c687" stroke-width="1.8"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+            </div>
+          </div>
           <div class="kpi-value" id="kpiDcCount" style="color:var(--dc-color);">0</div>
           <div class="kpi-split">
             <div>
@@ -109,7 +153,12 @@
         </div>
 
         <div class="card kpi-card">
-          <div class="kpi-label">AC Charging <span class="badge badge-ac">AC</span></div>
+          <div class="kpi-top-row">
+            <div class="kpi-label">AC Charging <span class="badge badge-ac">AC</span></div>
+            <div class="kpi-icon-medallion kpi-icon-ac" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#54D88A" stroke-width="2.2"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></svg>
+            </div>
+          </div>
           <div class="kpi-value" id="kpiAcCount" style="color:var(--ac-color);">0</div>
           <div class="kpi-split">
             <div>
@@ -125,7 +174,12 @@
         </div>
 
         <div class="card kpi-card">
-          <div class="kpi-label">Battery Analytics <span class="badge badge-battery">59 kWh</span></div>
+          <div class="kpi-top-row">
+            <div class="kpi-label">Battery Analytics <span class="badge badge-battery">59 kWh</span></div>
+            <div class="kpi-icon-medallion kpi-icon-bat" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#A78BFA" stroke-width="2.2"><rect x="2" y="7" width="16" height="10" rx="2"/><line x1="22" y1="11" x2="22" y2="13"/><line x1="6" y1="11" x2="6" y2="13"/><line x1="10" y1="11" x2="10" y2="13"/></svg>
+            </div>
+          </div>
           <div class="kpi-value" id="kpiEqCycles" style="color:var(--battery-color);">0.00</div>
           <div class="kpi-split">
             <div>
@@ -141,7 +195,12 @@
         </div>
 
         <div class="card kpi-card">
-          <div class="kpi-label">Total Energy &amp; Spend</div>
+          <div class="kpi-top-row">
+            <div class="kpi-label">Total Energy &amp; Spend</div>
+            <div class="kpi-icon-medallion kpi-icon-spend" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F5B942" stroke-width="2.2"><path d="M6 3h12"/><path d="M6 8h12"/><path d="M6 13l8.5 8"/><path d="M6 13h3a4 4 0 0 0 0-8"/></svg>
+            </div>
+          </div>
           <div class="kpi-value" id="kpiTotalSpent">₹0</div>
           <div class="kpi-split">
             <div>
@@ -185,6 +244,57 @@
         <div class="btn-row" style="justify-content:center;">
           <button type="button" class="btn btn-primary" style="width:auto;" id="emptyLogBtn">+ Log First Charge</button>
         </div>
+      </div>
+    </section>
+
+    <!-- TRIPS & VACATION FOLDERS VIEW -->
+    <section id="view-trips" class="view" aria-label="Trip Folders">
+      <div id="tripFoldersView">
+        <div class="card" style="margin-bottom:14px;">
+          <h2 class="section-title" style="margin-bottom:6px;">
+            <span style="display:inline-flex;align-items:center;gap:8px;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#e5c687" stroke-width="1.8"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+              Trip &amp; Vacation Folders
+            </span>
+            <span class="badge badge-battery" id="tripsFolderCountBadge">0 folders</span>
+          </h2>
+          <p style="font-size:13px;color:var(--text-secondary);margin:0;">
+            Tap any vacation or journey folder to inspect its outbound and return charging stops, route legs, and total expenditure.
+          </p>
+        </div>
+        <div id="tripFoldersGrid" class="trip-folders-grid"></div>
+      </div>
+
+      <div id="tripDetailView" style="display:none;">
+        <div class="trip-detail-banner">
+          <div class="trip-detail-top">
+            <button type="button" id="backToTripsBtn" class="btn btn-secondary btn-sm">← All Trips</button>
+            <button type="button" id="addChargeToTripBtn" class="btn btn-primary btn-sm" style="width:auto;">+ Add Charge to Trip</button>
+          </div>
+          <h2 id="tripDetailTitle" style="font-size:20px;font-weight:800;margin:0 0 4px 0;">Trip Name</h2>
+          <div id="tripDetailSubtitle" style="font-size:13px;color:var(--dc-color);font-weight:600;margin-bottom:14px;">Route &amp; Dates</div>
+
+          <div class="trip-folder-stats">
+            <div class="trip-stat-cell">
+              <span>Total Spent</span>
+              <strong id="tripDetailSpent" style="color:var(--ac-color);">₹0</strong>
+            </div>
+            <div class="trip-stat-cell">
+              <span>Energy</span>
+              <strong id="tripDetailKwh">0 kWh</strong>
+            </div>
+            <div class="trip-stat-cell">
+              <span>Eq. Cycles</span>
+              <strong id="tripDetailCycles" style="color:var(--battery-color);">0.00</strong>
+            </div>
+            <div class="trip-stat-cell">
+              <span>Avg ₹/kWh</span>
+              <strong id="tripDetailAvgCost">—</strong>
+            </div>
+          </div>
+        </div>
+
+        <div id="tripTimeline" class="trip-timeline"></div>
       </div>
     </section>
 
@@ -416,6 +526,10 @@
     <button type="button" data-nav="dashboard" class="active">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
       <span>Dashboard</span>
+    </button>
+    <button type="button" data-nav="trips">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+      <span>Trips</span>
     </button>
     <button type="button" data-nav="entry">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
