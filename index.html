@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#101827" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <title>BE 6 ChargeLog — Mahindra BE 6 59 kWh</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#45B7F5" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">BE 6 ChargeLog</h1>
+          <p class="brand-sub">Mahindra BE 6 • 59 kWh Pack</p>
+        </div>
+      </div>
+
+      <nav class="desktop-nav" aria-label="Primary Navigation">
+        <button type="button" data-nav="dashboard" class="active">Dashboard</button>
+        <button type="button" data-nav="entry">Log Charge</button>
+        <button type="button" data-nav="history">History</button>
+        <button type="button" data-nav="settings">Data &amp; Settings</button>
+      </nav>
+
+      <button type="button" class="header-cta" id="quickLogBtn">+ Log Charge</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- DASHBOARD VIEW -->
+    <section id="view-dashboard" class="view active" aria-label="Dashboard">
+      <div id="dcReminderCard" class="card reminder-card">
+        <div class="reminder-header">
+          <div>
+            <div class="kpi-label" style="margin-bottom:4px;">
+              <span>Personal DC Session Reminder</span>
+              <span id="dcReminderBadge" class="badge badge-dc">0 / 4 DC</span>
+            </div>
+            <div id="dcReminderHeadline" style="font-size:16px;font-weight:700;">0 / 4 DC sessions • 4 DC sessions remaining</div>
+            <div id="lastResetLabel" class="kpi-meta" style="margin-top:2px;"></div>
+          </div>
+          <button type="button" id="ackReminderBtn" class="btn btn-secondary btn-sm">Reset Cycle</button>
+        </div>
+
+        <div class="rings-grid">
+          <div class="ring-panel">
+            <div class="ring-wrap" role="progressbar" aria-valuemin="0" aria-valuemax="4" aria-valuenow="0" id="dcProgressTrack">
+              <svg class="ring-svg" viewBox="0 0 120 120">
+                <circle class="ring-bg" cx="60" cy="60" r="48"></circle>
+                <circle class="ring-fg ring-fg-dc" id="dcRingCircle" cx="60" cy="60" r="48" stroke-dasharray="301.59" stroke-dashoffset="301.59"></circle>
+              </svg>
+              <div class="ring-center">
+                <span class="ring-big" id="dcRingValue" style="color:var(--dc-color);">0</span>
+                <span class="ring-sub" id="dcRingTarget">of 4 DC</span>
+              </div>
+            </div>
+            <div class="ring-title">Personal DC Session Reminder</div>
+            <div class="ring-caption" id="dcRingCaption">0 / 4 DC sessions • 4 remaining</div>
+          </div>
+
+          <div class="ring-panel">
+            <div class="ring-wrap" role="progressbar" aria-valuemin="0" aria-valuemax="400" aria-valuenow="0" id="socProgressTrack">
+              <svg class="ring-svg" viewBox="0 0 120 120">
+                <circle class="ring-bg" cx="60" cy="60" r="48"></circle>
+                <circle class="ring-fg ring-fg-soc" id="socRingCircle" cx="60" cy="60" r="48" stroke-dasharray="301.59" stroke-dashoffset="301.59"></circle>
+              </svg>
+              <div class="ring-center">
+                <span class="ring-big" id="socRingValue" style="color:var(--battery-color);">0%</span>
+                <span class="ring-sub" id="socRingTarget">of 400%</span>
+              </div>
+            </div>
+            <div class="ring-title">Cycle SOC Monitor</div>
+            <div class="ring-caption" id="socRingCaption">0% of 400% • 0.00 eq. full-pack estimates</div>
+          </div>
+        </div>
+
+        <div class="disclaimer-note">
+          <strong>Personal Tracking Only:</strong> This configurable DC session reminder is a personal tracking preference and does <strong>not</strong> represent Mahindra's official warranty calculation. AC sessions never increment the DC reminder counter.
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="card kpi-card">
+          <div class="kpi-label">DC Charging <span class="badge badge-dc">DC</span></div>
+          <div class="kpi-value" id="kpiDcCount" style="color:var(--dc-color);">0</div>
+          <div class="kpi-split">
+            <div>
+              <div class="kpi-split-label">DC SOC Added</div>
+              <div class="kpi-split-val" id="kpiDcSoc">0%</div>
+            </div>
+            <div>
+              <div class="kpi-split-label">DC Spent</div>
+              <div class="kpi-split-val" id="kpiDcSpent">₹0</div>
+            </div>
+          </div>
+          <div class="kpi-meta" id="kpiDcKwh">0.0 kWh • 0.00 eq. full-pack</div>
+        </div>
+
+        <div class="card kpi-card">
+          <div class="kpi-label">AC Charging <span class="badge badge-ac">AC</span></div>
+          <div class="kpi-value" id="kpiAcCount" style="color:var(--ac-color);">0</div>
+          <div class="kpi-split">
+            <div>
+              <div class="kpi-split-label">AC SOC Added</div>
+              <div class="kpi-split-val" id="kpiAcSoc">0%</div>
+            </div>
+            <div>
+              <div class="kpi-split-label">AC Spent</div>
+              <div class="kpi-split-val" id="kpiAcSpent">₹0</div>
+            </div>
+          </div>
+          <div class="kpi-meta" id="kpiAcKwh">0.0 kWh • Never affects DC reminder</div>
+        </div>
+
+        <div class="card kpi-card">
+          <div class="kpi-label">Battery Analytics <span class="badge badge-battery">59 kWh</span></div>
+          <div class="kpi-value" id="kpiEqCycles" style="color:var(--battery-color);">0.00</div>
+          <div class="kpi-split">
+            <div>
+              <div class="kpi-split-label">DC-Only Eq.</div>
+              <div class="kpi-split-val" id="kpiDcEq">0.00</div>
+            </div>
+            <div>
+              <div class="kpi-split-label">Combined SOC</div>
+              <div class="kpi-split-val" id="kpiCombinedSoc">0%</div>
+            </div>
+          </div>
+          <div class="kpi-meta" id="kpiDiscrepancyNote">Combined DC + AC equivalent estimate</div>
+        </div>
+
+        <div class="card kpi-card">
+          <div class="kpi-label">Total Energy &amp; Spend</div>
+          <div class="kpi-value" id="kpiTotalSpent">₹0</div>
+          <div class="kpi-split">
+            <div>
+              <div class="kpi-split-label">Total Energy</div>
+              <div class="kpi-split-val" id="kpiTotalKwh">0.0 kWh</div>
+            </div>
+            <div>
+              <div class="kpi-split-label">Total Logs</div>
+              <div class="kpi-split-val" id="kpiTotalSessions">0</div>
+            </div>
+          </div>
+          <div class="kpi-meta" id="kpiReceiptNote">Actual amount consumed (INR)</div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <h2 class="section-title">
+            <span>Charging Energy &amp; Spend (DC vs AC)</span>
+            <span class="badge badge-battery" id="chartSessionBadge">0 logs</span>
+          </h2>
+          <div class="chart-box" id="energyChartBox"></div>
+          <div class="chart-legend">
+            <span><span class="legend-dot" style="background:var(--dc-color)"></span>DC Fast Charge (kWh)</span>
+            <span><span class="legend-dot" style="background:var(--ac-color)"></span>AC Charge (kWh)</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="section-title">
+            <span>Trip-Wise Expense Summary</span>
+            <span class="kpi-meta">INR (₹)</span>
+          </h2>
+          <div id="tripSummaryList" class="trip-list"></div>
+        </div>
+      </div>
+
+      <div id="emptyDashboardCta" class="card empty-state" style="display:none;">
+        <p style="margin:0 0 12px 0;color:var(--text-primary);font-weight:600;">No charging sessions logged yet.</p>
+        <p style="margin:0 0 16px 0;font-size:13px;">Log your first Mahindra BE 6 DC or AC charging stop to populate your analytics.</p>
+        <div class="btn-row" style="justify-content:center;">
+          <button type="button" class="btn btn-primary" style="width:auto;" id="emptyLogBtn">+ Log First Charge</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- LOG / EDIT CHARGE VIEW -->
+    <section id="view-entry" class="view" aria-label="Log Charging Session">
+      <div class="card" id="entryFormCard">
+        <h2 class="section-title">
+          <span id="formHeading">Log Charging Session</span>
+          <button type="button" id="cancelEditBtn" class="btn btn-secondary btn-sm" style="display:none;">Cancel Edit</button>
+        </h2>
+
+        <form id="chargeForm" novalidate>
+          <input type="hidden" id="editSessionId" value="" />
+
+          <div class="form-grid">
+            <div class="field full-width">
+              <label>Charging Type</label>
+              <div class="segmented-toggle" role="group" aria-label="Charging Type">
+                <button type="button" id="typeDcBtn" class="segmented-btn active-dc" data-type="DC">DC Fast Charge</button>
+                <button type="button" id="typeAcBtn" class="segmented-btn" data-type="AC">AC Slow / Home</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="acAutoBanner" class="ac-notice" style="display:none;margin-top:12px;">
+            <strong style="color:var(--ac-color);">AC Mode Active:</strong> Auto-populated with <strong>Home portable charger (3.2 kW)</strong>. Editable below. AC sessions do not affect the DC reminder counter.
+          </div>
+
+          <div class="form-grid" style="margin-top:12px;">
+            <div class="field">
+              <label for="dateTime">Date &amp; Time *</label>
+              <input type="datetime-local" id="dateTime" required />
+            </div>
+
+            <!-- DC-only Station Name -->
+            <div class="field dc-only-field">
+              <label for="stationName">Charging Station Name *</label>
+              <input type="text" id="stationName" placeholder="e.g., Zeon 60kW Highway Hub" />
+            </div>
+
+            <!-- AC-only Charger Type & Capacity -->
+            <div class="field ac-only-field" style="display:none;">
+              <label for="chargerType">Charger Type</label>
+              <input type="text" id="chargerType" value="Home portable charger" placeholder="e.g., Home portable charger" />
+            </div>
+
+            <div class="field ac-only-field" style="display:none;">
+              <label for="chargerCapacityKw">Charger Capacity (kW)</label>
+              <input type="number" id="chargerCapacityKw" min="0.5" max="22" step="0.1" value="3.2" />
+            </div>
+
+            <div class="field">
+              <label for="startSoc">Starting Battery SOC (%) *</label>
+              <input type="number" id="startSoc" min="0" max="100" step="1" placeholder="e.g., 19" required />
+            </div>
+
+            <div class="field">
+              <label for="endSoc">Ending Battery SOC (%) *</label>
+              <input type="number" id="endSoc" min="0" max="100" step="1" placeholder="e.g., 81" required />
+            </div>
+
+            <div class="field">
+              <label for="unitsKwh" id="unitsKwhLabel">Energy Consumed (kWh)</label>
+              <input type="number" id="unitsKwh" min="0" step="0.01" placeholder="e.g., 38.4" />
+            </div>
+
+            <div class="field">
+              <label for="amountInr" id="amountInrLabel">Actual Amount Spent (₹ INR)</label>
+              <input type="number" id="amountInr" min="0" step="0.01" placeholder="Leave blank if receipt missing" />
+            </div>
+
+            <!-- DC-only Route & Trip -->
+            <div class="field dc-only-field">
+              <label for="startLocation">Starting Location</label>
+              <input type="text" id="startLocation" placeholder="e.g., Hyderabad" />
+            </div>
+
+            <div class="field dc-only-field">
+              <label for="destination">Destination</label>
+              <input type="text" id="destination" placeholder="e.g., Vijayawada" />
+            </div>
+
+            <div class="field">
+              <label for="odometer">Odometer Reading (km) <span id="odoOptionalTag" style="font-weight:400;color:var(--text-muted);">(optional)</span></label>
+              <input type="number" id="odometer" min="0" step="1" placeholder="e.g., 4250" />
+            </div>
+
+            <div class="field dc-only-field">
+              <label for="tripName">Trip Name</label>
+              <input type="text" id="tripName" list="tripSuggestions" placeholder="e.g., Vijayawada Weekend Run" />
+              <datalist id="tripSuggestions"></datalist>
+            </div>
+
+            <!-- AC-only Notes -->
+            <div class="field ac-only-field full-width" style="display:none;">
+              <label for="notes">Notes (optional)</label>
+              <textarea id="notes" placeholder="e.g., Overnight 15A socket top-up, variable grid voltage..."></textarea>
+            </div>
+          </div>
+
+          <div class="live-preview-strip" aria-live="polite">
+            <div class="preview-cell">
+              <span>SOC Added</span>
+              <strong id="previewSocAdded">0%</strong>
+            </div>
+            <div class="preview-cell">
+              <span>Eq. Pack Share</span>
+              <strong id="previewEqPack">0.00</strong>
+            </div>
+            <div class="preview-cell">
+              <span>Cost / kWh</span>
+              <strong id="previewCostPerKwh">—</strong>
+            </div>
+          </div>
+
+          <div id="formError" style="color:var(--danger);font-size:13px;font-weight:600;margin-bottom:12px;display:none;"></div>
+
+          <button type="submit" class="btn btn-primary" id="saveSessionBtn">Save DC Session</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- HISTORY VIEW -->
+    <section id="view-history" class="view" aria-label="Charging History">
+      <div class="card" style="margin-bottom:14px;">
+        <h2 class="section-title">
+          <span>Charging History &amp; Expense Breakdown</span>
+          <button type="button" id="clearFiltersBtn" class="btn btn-secondary btn-sm">Clear</button>
+        </h2>
+
+        <div class="history-summary-strip">
+          <div class="history-summary-cell">
+            <span>DC Spend</span>
+            <strong id="histDcSpend" style="color:var(--dc-color);">₹0</strong>
+          </div>
+          <div class="history-summary-cell">
+            <span>AC Spend</span>
+            <strong id="histAcSpend" style="color:var(--ac-color);">₹0</strong>
+          </div>
+          <div class="history-summary-cell">
+            <span>Avg Cost / kWh</span>
+            <strong id="histAvgCost">₹0.00</strong>
+          </div>
+          <div class="history-summary-cell">
+            <span>Avg Energy / Log</span>
+            <strong id="histAvgKwh">0.0 kWh</strong>
+          </div>
+        </div>
+
+        <div class="filter-bar">
+          <div class="field">
+            <label for="filterType">Type</label>
+            <select id="filterType">
+              <option value="ALL">All Charging Sessions</option>
+              <option value="DC">DC Charging Only</option>
+              <option value="AC">AC Charging Only</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="filterTrip">Trip</label>
+            <select id="filterTrip">
+              <option value="ALL">All Trips</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="filterStation">Station / Charger</label>
+            <input type="text" id="filterStation" placeholder="Station, charger or city..." />
+          </div>
+          <div class="field">
+            <label for="filterDate">Date</label>
+            <input type="date" id="filterDate" />
+          </div>
+        </div>
+        <div style="font-size:12px;color:var(--text-secondary);" id="historyCountLabel">Showing 0 records</div>
+      </div>
+
+      <div id="historyList" class="history-list"></div>
+    </section>
+
+    <!-- DATA & SETTINGS VIEW -->
+    <section id="view-settings" class="view" aria-label="Data and Settings">
+      <div class="card" style="margin-bottom:16px;">
+        <h2 class="section-title">DC Reminder &amp; Warranty Separation</h2>
+        <div class="form-grid">
+          <div class="field">
+            <label for="dcThresholdInput">Personal DC Session Reminder Threshold</label>
+            <input type="number" id="dcThresholdInput" min="1" max="50" step="1" value="4" />
+          </div>
+          <div class="field">
+            <label for="packCapacityInput">Vehicle Pack Reference (kWh)</label>
+            <input type="number" id="packCapacityInput" min="10" max="200" step="0.1" value="59" />
+          </div>
+          <div class="field full-width">
+            <label for="warrantyNotesInput">Official Mahindra Warranty Guidance Notes (Separate from Reminder)</label>
+            <textarea id="warrantyNotesInput" placeholder="Store official owner's manual or service center guidance here. Kept strictly separate from your personal 4-session DC reminder."></textarea>
+          </div>
+        </div>
+        <div style="margin-top:12px;">
+          <button type="button" id="saveSettingsBtn" class="btn btn-primary">Save Settings</button>
+        </div>
+        <div class="disclaimer-note" style="margin-top:14px;">
+          <strong>Important Warranty Disclaimer:</strong> The 4-session DC reminder is a personal tracking preference only. It is not Mahindra's official warranty formula. Equivalent full-pack charge estimates (cumulative SOC % / 100) are tracked separately.
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:16px;">
+        <h2 class="section-title">Cycle Reset History</h2>
+        <div id="resetHistoryList" style="font-size:13px;color:var(--text-secondary);">No cycle resets recorded yet.</div>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title">Local Data Protection &amp; Export</h2>
+        <p style="font-size:13px;color:var(--text-secondary);margin-top:0;">
+          All charging logs are stored locally on your device. No cloud storage or account login is used.
+        </p>
+        <div class="btn-row">
+          <button type="button" id="exportJsonBtn" class="btn btn-secondary">Backup JSON</button>
+          <button type="button" id="importJsonBtn" class="btn btn-secondary">Restore JSON</button>
+          <button type="button" id="exportCsvBtn" class="btn btn-secondary">Export CSV</button>
+          <button type="button" id="clearAllBtn" class="btn btn-danger">Delete All Local Data</button>
+        </div>
+        <input type="file" id="jsonFileInput" accept=".json,application/json" style="display:none;" />
+      </div>
+    </section>
+  </main>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="bottom-nav" aria-label="Mobile Navigation">
+    <button type="button" data-nav="dashboard" class="active">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+      <span>Dashboard</span>
+    </button>
+    <button type="button" data-nav="entry">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+      <span>Log</span>
+    </button>
+    <button type="button" data-nav="history">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
+      <span>History</span>
+    </button>
+    <button type="button" data-nav="settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span>Data</span>
+    </button>
+  </nav>
+
+  <!-- In-page Confirmation Modal -->
+  <div id="confirmModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-box">
+      <h3 id="modalTitle" class="modal-title">Confirm Action</h3>
+      <p id="modalMessage" class="modal-body"></p>
+      <div class="btn-row" style="justify-content:flex-end;">
+        <button type="button" id="modalSecondaryBtn" class="btn btn-secondary btn-sm" style="display:none;"></button>
+        <button type="button" id="modalCancelBtn" class="btn btn-secondary btn-sm">Cancel</button>
+        <button type="button" id="modalConfirmBtn" class="btn btn-danger btn-sm">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>
